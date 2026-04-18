@@ -1,0 +1,52 @@
+# ==============================================================================
+# SUPREME PIPELINE CONFIG (main.py entry point)
+# ==============================================================================
+# This is the master config expected by: python main.py --config configs/supreme_config.yaml
+# It references the pre-built tensor artifacts from scripts/preprocess.py
+# and graph views from scripts/generate_graphs.py.
+#
+# BEFORE TRAINING:
+#   1. Place M5 CSVs in data/raw/
+#   2. Run: python scripts/preprocess.py
+#   3. Run: python scripts/generate_graphs.py
+# ==============================================================================
+
+# --- Data Paths (pre-built tensors) ---
+data:
+  # Training split (days d_1 … d_1885)
+  x_train: "data/processed/features_train.pt"
+  y_train: "data/processed/targets_train.pt"
+
+  # Validation split (days d_1886 … d_1913)
+  x_val: "data/processed/features_val.pt"
+  y_val: "data/processed/targets_val.pt"
+
+  # Graph directory (10 edge_index .pt files)
+  graph_dir: "data/graphs/"
+
+  # WRMSSE metadata (weights + scales)
+  meta_path: "data/processed/m5_meta.pt"
+
+# --- Model Architecture ---
+model:
+  in_dim: 72             # Must match features_train.pt feature dimension
+  hidden_dim: 256        # Latent dimension across all 9 experts
+  sig_dim: 32            # Path signature edge feature dimension
+
+# --- Training Regime ---
+train:
+  epochs: 200
+  batch_size: 1          # Graph-level batching (1 full graph per step)
+  lr: 0.0005             # Peak LR for OneCycleLR (lower for 9-expert ensemble)
+  weight_decay: 0.005    # AdamW decoupled weight decay
+  vat_eps: 0.001         # VAT perturbation radius
+  ema_decay: 0.999       # EMA shadow model decay
+
+# --- Boosting Experts (Phase 2 — optional) ---
+# Uncomment and set paths after preparing tabular features:
+# boosting:
+#   x_train: "data/processed/lgbm_features_train.parquet"
+#   y_train: "data/processed/lgbm_targets_train.npy"
+#   x_val: "data/processed/lgbm_features_val.parquet"
+#   y_val: "data/processed/lgbm_targets_val.npy"
+#   x_test: "data/processed/lgbm_features_test.parquet"
